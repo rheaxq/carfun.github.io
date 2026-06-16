@@ -61,5 +61,14 @@
         "days": "28",
         "service_tier": "50",
         "requests": ""
+    },
+    {
+        "name": "dual test",
+        "branch": "Calamba Branch",
+        "vehicle": "Ferrari F8",
+        "pickup_time": "11:00",
+        "days": "1",
+        "service_tier": "0",
+        "requests": "both save"
     }
 ]

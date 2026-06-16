@@ -4,6 +4,7 @@ import sqlite3
 from flask import Flask, jsonify, render_template, request
 
 DB_PATH = "bookings.db"
+BOOKING_JSON = "booking.json"
 
 
 def get_db():
@@ -63,7 +64,36 @@ def migrate_json_to_sqlite(filename="booking.json"):
             )
 
 
+def load_bookings(filename=BOOKING_JSON):
+    if os.path.exists(filename):
+        with open(filename, "r", encoding="utf-8") as f:
+            try:
+                return json.load(f)
+            except json.JSONDecodeError:
+                return []
+    return []
+
+
+def save_bookings(bookings, filename=BOOKING_JSON):
+    with open(filename, "w", encoding="utf-8") as f:
+        json.dump(bookings, f, indent=4)
+
+
+def booking_to_json_record(booking):
+    return {
+        "name": booking["name"] or "",
+        "branch": booking["branch"] or "",
+        "vehicle": booking["vehicle"] or "",
+        "pickup_time": booking["pickup_time"] or "",
+        "days": booking["days"] or "",
+        "service_tier": booking["service_tier"] or "",
+        "requests": booking["requests"] or "None",
+    }
+
+
 def add_booking(booking):
+    record = booking_to_json_record(booking)
+
     with get_db() as conn:
         conn.execute(
             """
@@ -71,15 +101,19 @@ def add_booking(booking):
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                booking["name"] or "",
-                booking["branch"] or "",
-                booking["vehicle"] or "",
-                booking["pickup_time"] or "",
-                booking["days"] or "",
-                booking["service_tier"] or "",
-                booking["requests"] or "None",
+                record["name"],
+                record["branch"],
+                record["vehicle"],
+                record["pickup_time"],
+                record["days"],
+                record["service_tier"],
+                record["requests"],
             ),
         )
+
+    bookings = load_bookings()
+    bookings.append(record)
+    save_bookings(bookings)
 
 
 init_db()
@@ -132,15 +166,15 @@ def order():
 
         try:
             add_booking(new_booking)
-        except sqlite3.Error as exc:
+        except (sqlite3.Error, OSError) as exc:
             return jsonify({
                 "success": False,
-                "message": f"Database error: {exc}",
+                "message": f"Save error: {exc}",
             }), 500
 
         return jsonify({
             "success": True,
-            "message": f"Booking confirmed for {new_booking['name']}! Saved to SQLite.",
+            "message": f"Booking confirmed for {new_booking['name']}! Saved to SQLite and booking.json.",
         })
 
     return render_template("carrental.html")
