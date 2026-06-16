@@ -174,7 +174,7 @@ def order():
 
         return jsonify({
             "success": True,
-            "message": f"Booking confirmed for {new_booking['name']}! Saved to SQLite and booking.json.",
+            "message": f"Booking confirmed for {new_booking['name']}! Saved to SQLite.",
         })
 
     return render_template("carrental.html")
