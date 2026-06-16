@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarFun | Premium Sports Car Rentals</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --maroon: #800000;
+            --gold: #d3aa21;
+            --tomato: #ff6347;
+            --deep-red: #4a0000;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        .bg-maroon {
+            background-color: var(--maroon);
+        }
+
+        .text-maroon {
+            color: var(--maroon);
+        }
+
+        .border-gold {
+            border-color: var(--gold);
+        }
+
+        .bg-gold {
+            background-color: var(--gold);
+        }
+
+        /* NAVIGATION & HOVER EFFECTS */
+        nav button,
+        nav a {
+            position: relative;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        nav button::after,
+        nav a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 0;
+            background-color: var(--maroon);
+            transition: width 0.3s;
+        }
+
+        nav button:hover::after,
+        nav a:hover::after {
+            width: 100%;
+        }
+
+        .car-card {
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+        }
+
+        .car-card:hover {
+            transform: translateY(-15px);
+            box-shadow: 0 25px 50px -12px rgba(128, 0, 0, 0.25);
+        }
+
+        /* SEAMLESS ADS AT THE TOP */
+        @keyframes scroll {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        .ad-container {
+            overflow: hidden;
+            white-space: nowrap;
+            width: 100%;
+            background: #000;
+            color: white;
+            border-bottom: 3px solid var(--gold);
+        }
+
+        .ad-track {
+            display: flex;
+            width: max-content;
+            animation: scroll 40s linear infinite;
+        }
+
+        .ad-track:hover {
+            animation-play-state: paused;
+        }
+
+        .ad-item {
+            flex-shrink: 0;
+            padding: 0.75rem 4rem;
+            display: flex;
+            align-items: center;
+            border-right: 1px solid #333;
+            gap: 15px;
+        }
+
+        .ad-img {
+            width: 60px;
+            height: 35px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid var(--gold);
+        }
+
+        /* HERO SECTION & VIDEO LOGIC */
+        .hero-section {
+            position: relative;
+            height: 750px;
+            background-color: black;
+            overflow: hidden;
+        }
+
+        .video-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.5;
+            z-index: 1;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+        }
+
+        /* SEMANTIC STYLING */
+        ruby,
+        rtc {
+            margin-left: 5px;
+            font-style: normal;
+        }
+
+        rt {
+            color: var(--gold);
+            font-size: 0.65em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        abbr {
+            text-decoration: underline dotted var(--maroon);
+            cursor: help;
+        }
+
+        ins {
+            text-decoration: underline dashed #00ff00;
+            background-color: rgba(0, 255, 0, 0.1);
+        }
+
+        mark {
+            background-color: var(--gold);
+            color: black;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        /* ASIDE & SIDEBAR */
+        aside.custom-aside {
+            border: 2px solid Tomato;
+            padding: 5px;
+            display: block;
+            margin-top: 5px;
+        }
+
+        article.sidebar>p,
+        aside.custom-aside {
+            display: table-cell;
+            padding-right: 20px;
+        }
+
+        aside.tech-sidebar {
+            border-left: 5px solid var(--tomato);
+            padding: 1rem 1.5rem;
+            margin-top: 1.5rem;
+            background: #f9f9f9;
+            border-radius: 0 8px 8px 0;
+        }
+
+        /* C++ CONSOLE BOX */
+        .code-console {
+            background: #0d0d0d;
+            color: #33ff33;
+            padding: 40px;
+            border-radius: 20px;
+            border: 5px solid var(--gold);
+            box-shadow: 0 0 40px rgba(211, 170, 33, 0.25);
+            overflow-x: auto;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            line-height: 1.6;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .code-console::before {
+            content: "Terminal - System Engine";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--gold);
+            color: black;
+            padding: 4px 20px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .code-console.python::before {
+            content: "Terminal - Python Upload Protocol";
+        }
+
+        /* PERFORMANCE LOG TABLE */
+        .maroon-performance-table {
+            width: 100%;
+            border: 6px solid #000;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 40px;
+            box-shadow: 10px 10px 0px var(--gold);
+        }
+
+        .maroon-performance-table td,
+        .maroon-performance-table th {
+            border: 2px solid #222;
+            padding: 15px;
+            text-align: left;
+        }
+
+        .maroon-performance-table thead {
+            background: var(--maroon);
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .maroon-performance-table th.section-head {
+            background: var(--gold);
+            color: black;
+            text-align: center;
+        }
+
+        .maroon-performance-table tfoot {
+            background: var(--deep-red);
+            color: #ccc;
+            font-size: 11px;
+        }
+
+        /* GLOSSARY DL/DT/DD */
+        dt {
+            color: #0000ff;
+            font-weight: 800;
+            margin-top: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        dfn {
+            color: #ff0000;
+            font-size: 24pt;
+            font-weight: 900;
+            font-family: serif;
+            font-style: normal;
+        }
+
+        dd.grammar {
+            color: #008000;
+            font-style: italic;
+            font-weight: bold;
+            margin-left: 20px;
+        }
+
+        dd.spoken {
+            color: #800080;
+            font-weight: bold;
+            margin-left: 20px;
+        }
+
+        dd {
+            color: #222;
+            margin-left: 20px;
+            margin-top: 5px;
+        }
+
+        /* MISC */
+    
+
+        .page-hidden {
+            display: none;
+        }
+
+        #chart-wrapper {
+            display: none;
+            transition: all 0.6s ease-in-out;
+        }
+
+        kbd {
+            background: #eee;
+            border: 1px solid #ccc;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .discounted {
+            text-decoration: line-through;
+            color: #9ca3af;
+            font-size: 0.7em;
+            margin-right: 5px;
+        }
+
+        /* AUDIO PLAYER */
+        .audio-wrapper-inline {
+            background: #111;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            display: flex;
+            justify-content: center;
+            border: 2px solid var(--gold);
+            border-radius: 15px;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* REAL CAR INTERACTIVE STYLES */
+        .real-car-img {
+            transition: filter 0.5s ease;
+        }
+
+        /* FIXED INTERACTIVE CAR MAP STYLES */
+        .interactive-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .clickable-hotspot {
+            position: absolute;
+            cursor: pointer;
+            z-index: 20;
+            display: block;
+            background: rgba(255, 255, 255, 0);
+            transition: background 0.3s;
+        }
+
+        .clickable-hotspot:hover {
+            background: rgba(211, 170, 33, 0.3);
+            border: 2px solid var(--gold);
+        }
+
+        /* FORM STYLES FOR INTEGRATION */
+        .source-code-form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid var(--maroon);
+            margin-bottom: 20px;
+        }
+
+        .source-code-form h4 {
+            color: var(--maroon);
+            font-weight: 900;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            font-style: italic;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 5px;
+        }
+
+        output {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans text-gray-900">
+
+    <a id="top"></a>
+
+    <header class="bg-white shadow-xl sticky top-0 z-50 border-b-4 border-gold">
+        <div class="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
+            <hgroup class="mb-0 border-none cursor-pointer transform hover:scale-105 transition"
+                onclick="showPage('home')">
+                <h1 class="text-4xl font-black text-maroon tracking-tighter leading-none">CAR<span
+                        class="text-gray-400">FUN</span></h1>
+                <h2 class="text-[11px] uppercase tracking-[0.25em] text-gray-500 font-bold mt-1">Premium Sports Rentals
+                    & Engineering</h2>
+            </hgroup>
+            <nav class="hidden lg:flex space-x-10 font-bold text-sm items-center uppercase tracking-widest">
+                <button onclick="showPage('home')">Home</button>
+                <button onclick="showPage('catalog')">The Fleet</button>
+                <button onclick="document.getElementById('about').scrollIntoView()">About Us</button>
+<button onclick="document.getElementById('contact').scrollIntoView()">Contact</button>
+<button onclick="document.getElementById('requirements').scrollIntoView()">Requirements</button>
+<button onclick="document.getElementById('howtorent').scrollIntoView()">How to Rent</button>
+<button onclick="document.getElementById('terms').scrollIntoView()">Terms</button>
+            </nav>
+            <div class="flex items-center gap-4">
+            </div>
+        </div>
+    </header>
+
+    <div id="reservationModal"
+        class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-2xl rounded-2xl border-t-8 border-maroon shadow-2xl overflow-hidden relative">
+            <button onclick="closeModal()"
+                class="absolute top-4 right-4 text-gray-400 hover:text-maroon transition z-50">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+            <div class="p-8">
+                <h3 id="modalTitle" class="text-3xl font-black text-maroon uppercase italic tracking-tighter mb-2">
+                    Finalize Reservation</h3>
+                <p class="text-xs text-gray-500 font-bold uppercase tracking-widest mb-6">Complete the forms to upload
+                    your secure request</p>
+
+                <form id="modalForm" action="/booking" method="POST" enctype="multipart/form-data" class="space-y-4 max-h-[65vh] overflow-y-auto pr-3">
+
+                    <input type="hidden" id="hiddenCarName" name="SelectedVehicle" value="">
+                    <input type="hidden" id="hiddenPrice" name="UnitPrice" value="0">
+
+                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-200">
+                        <p class="font-black text-xs text-gold uppercase mb-4 tracking-widest border-b border-gray-200 pb-2">
+                            1. Client Data</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Full Name</label>
+                                <input type="text" name="ClientName" placeholder="Enter full name"
+                                    class="w-full border border-gray-300 p-2 rounded" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Preferred Location (Datalist)</label>
+                                <input list="branches" name="Branch" placeholder="Search location..."
+                                    class="w-full border border-gray-300 p-2 rounded" required>
+                                <datalist id="branches">
+                                    <option value="Tanauan City HQ">
+                                    <option value="Calamba Branch">
+                                    <option value="Sto. Tomas Branch">
+                                    <option value="Lipa City Main">
+                                </datalist>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-200">
+                        <p class="font-black text-xs text-gold uppercase mb-4 tracking-widest border-b border-gray-200 pb-2">
+                            2. Logistics & Add-ons</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Pickup Time (Input: Time)</label>
+                                <input type="time" name="PickupTime" class="w-full border border-gray-300 p-2 rounded" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Duration: <span id="daysDisplay" class="text-maroon">1 Day(s)</span></label>
+                                <input type="range" id="rentalDays" name="Days" min="1" max="30" value="1" class="w-full accent-maroon mt-2" oninput="updateTotal()">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold mb-1">Service Tier (Select)</label>
+                                <select id="serviceTier" name="ServiceTier" class="w-full border border-gray-300 p-2 rounded" onchange="updateTotal()">
+                                    <optgroup label="Standard Options">
+                                        <option value="0">Basic Rental (No Extras)</option>
+                                    </optgroup>
+                                    <optgroup label="Premium Protection">
+                                        <option value="50">Full Coverage Insurance (+ ₱50/day)</option>
+                                        <option value="150">VIP Chauffeured (+ ₱150/day)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-200">
+                        <p class="font-black text-xs text-gold uppercase mb-4 tracking-widest border-b border-gray-200 pb-2">
+                            3. Requirements & Auth</p>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Special Requests (Textarea)</label>
+                                <textarea name="Requests" rows="2" class="w-full border border-gray-300 p-2 rounded" placeholder="E.g., Pre-warmed engine, specific tire brand..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Driver's License Upload (File)</label>
+                                <input type="file" name="LicenseUpload" accept="image/*, .pdf" class="w-full border border-gray-300 p-2 rounded bg-white" required>
+                            </div>
+                            <div class="pt-2">
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" name="Terms" value="Agreed" class="w-5 h-5 accent-maroon" required>
+                                    <span class="text-sm font-bold">I agree to the Terms & Conditions.</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-maroon text-white p-5 rounded-xl flex justify-between items-center shadow-lg mt-4">
+                        <span class="font-bold uppercase tracking-widest text-xs">Estimated Total:</span>
+                        <span class="text-3xl font-black">$<output id="totalPriceOutput">0.00</output></span>
+                    </div>
+
+                    <button type="submit" class="w-full bg-gold text-black py-4 rounded-xl font-black text-sm uppercase tracking-widest hover:bg-black hover:text-gold transition shadow-lg mt-4">
+                        Submit Data & Book 
+                    </button>
+                    
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-home">
+        <section class="hero-section flex items-center justify-center text-white relative overflow-hidden h-screen">
+            <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&q=80&w=1920"
+                alt="Luxury Sports Car Background" class="absolute inset-0 w-full h-full object-cover -z-10">
+            <div class="absolute inset-0 bg-black/50 -z-10"></div>
+            <div class="hero-content text-center px-4 z-10">
+                <h2 class="text-7xl md:text-9xl font-black mb-6 drop-shadow-2xl uppercase italic tracking-tighter">
+                    Unleash the <span class="text-gold">Beast</span>
+                </h2>
+                <p class="text-2xl mb-10 font-light tracking-[0.4em] italic opacity-90">
+                    "Premium Selection. High Standard."
+                </p>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <button onclick="showPage('catalog')"
+                        class="bg-maroon hover:bg-white hover:text-maroon px-12 py-5 rounded-full font-black text-xl transition shadow-2xl">
+                        Browse 6 Legends
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        
+         
+
+    </div>
+    <div id="page-catalog" class="page-hidden">
+        <main class="max-w-7xl mx-auto py-24 px-6">
+            <div class="text-center mb-24">
+                <h3 class="text-6xl font-black text-maroon inline-block border-b-8 border-gold pb-4 uppercase italic">
+                    The Elite Fleet</h3>
+            </div>
+
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 mb-32">
+                <article class="car-card bg-white rounded-3xl shadow-2xl p-8">
+                    <img id="real-porsche"
+                        src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600&h=400&fit=crop"
+                        class="real-car-img w-full h-56 object-cover rounded-2xl mb-2" alt="Porsche 911 GT3">
+                    <h4 class="text-3xl font-black mb-1">Porsche 911 GT3</h4>
+                    <p class="text-maroon font-black text-2xl mb-4"><span class="discounted">₱450</span>₱350 <span
+                            class="text-xs text-gray-400 uppercase">/ day</span></p>
+                
+                    <button onclick="bookCar('Porsche 911 GT3', 350)"
+                        class="w-full py-4 mt-6 bg-maroon text-white font-black rounded-xl hover:bg-gold hover:text-black transition uppercase text-xs">RESERVE
+                        UNIT</button>
+                </article>
+
+                <article class="car-card bg-white rounded-3xl shadow-2xl p-8">
+                    <img id="real-huracan"
+                        src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?w=600&h=400&fit=crop"
+                        class="real-car-img w-full h-56 object-cover rounded-2xl mb-2" alt="Lamborghini Huracan">
+                    <h4 class="text-3xl font-black mb-1">Huracán EVO</h4>
+                    <p class="text-maroon font-black text-2xl mb-4"><span class="discounted">₱1,100</span>₱899 <span
+                            class="text-xs text-gray-400 uppercase">/ day</span></p>
+                   
+                    <button onclick="bookCar('Huracan EVO', 899)"
+                        class="w-full py-4 mt-6 bg-maroon text-white font-black rounded-xl hover:bg-gold hover:text-black transition uppercase text-xs">RESERVE
+                        UNIT</button>
+                </article>
+
+                <article class="car-card bg-white rounded-3xl shadow-2xl p-8">
+                    <img id="real-ferrari"
+                        src="https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=600&h=400&fit=crop"
+                        class="real-car-img w-full h-56 object-cover rounded-2xl mb-2" alt="Ferrari F8">
+                    <h4 class="text-3xl font-black mb-1">Ferrari F8</h4>
+                    <p class="text-maroon font-black text-2xl mb-4"><span class="discounted">₱1,200</span>₱950 <span
+                            class="text-xs text-gray-400 uppercase">/ day</span></p>
+                    
+                    <button onclick="bookCar('Ferrari F8', 950)"
+                        class="w-full py-4 mt-6 bg-maroon text-white font-black rounded-xl hover:bg-gold hover:text-black transition uppercase text-xs">RESERVE
+                        UNIT</button>
+                </article>
+
+                <article class="car-card bg-white rounded-3xl shadow-2xl p-8">
+                    <img id="real-mclaren"
+                        src="https://images.unsplash.com/photo-1621135802920-133df287f89c?w=600&h=400&fit=crop"
+                        class="real-car-img w-full h-56 object-cover rounded-2xl mb-2" alt="McLaren 720S">
+                    <h4 class="text-3xl font-black mb-1">McLaren 720S</h4>
+                    <p class="text-maroon font-black text-2xl mb-4"><span class="discounted">₱1,100</span>₱1,100 <span
+                            class="text-xs text-gray-400 uppercase">/ day</span></p>
+                    <button onclick="bookCar('McLaren 720S', 1100)"
+                        class="w-full py-4 mt-6 bg-maroon text-white font-black rounded-xl uppercase text-xs hover:bg-gold hover:text-black transition">RESERVE
+                        UNIT</button>
+                </article>
+
+                <article class="car-card bg-white rounded-3xl shadow-2xl p-8">
+                    <img id="real-bmw"
+                        src="https://images.unsplash.com/photo-1555215695-3004980ad54e?w=600&h=400&fit=crop"
+                        class="real-car-img w-full h-56 object-cover rounded-2xl mb-2" alt="BMW M4">
+                    <h4 class="text-3xl font-black mb-1">BMW M4 Comp.</h4>
+                    <p class="text-maroon font-black text-2xl mb-4"><span class="discounted">₱380</span>₱380 <span
+                            class="text-xs text-gray-400 uppercase">/ day</span></p>
+                    <button onclick="bookCar('BMW M4 Comp.', 380)"
+                        class="w-full py-4 mt-6 bg-maroon text-white font-black rounded-xl uppercase text-xs hover:bg-gold hover:text-black transition">RESERVE
+                        UNIT</button>
+                </article>
+
+
+                <article class="car-card bg-white rounded-3xl shadow-2xl p-8">
+                    <img id="real-aston"
+                        src="https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=600&h=400&fit=crop"
+                        class="real-car-img w-full h-56 object-cover rounded-2xl mb-2" alt="Aston Martin">
+                    <h4 class="text-3xl font-black mb-1">Vantage V12</h4>
+                    <p class="text-maroon font-black text-2xl mb-4"><span class="discounted">₱550</span>₱550 <span class="text-xs text-gray-400 uppercase">/
+                            day</span></p>
+                    <button onclick="bookCar('Vantage V12', 550)"
+                        class="w-full py-4 mt-6 bg-maroon text-white font-black rounded-xl uppercase text-xs hover:bg-gold hover:text-black transition">RESERVE
+                        UNIT</button>
+                </article>
+            </div>
+
+            <section class="max-w-6xl mx-auto mt-20">
+                <h3 class="text-4xl font-black mb-8 text-maroon uppercase italic">System Performance Log</h3>
+                <table class="maroon-performance-table">
+                    <thead>
+                        <tr>
+                            <th colspan="4" class="py-5 text-xl font-black text-center">Logistics Control</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="bg-gray-100 font-bold">
+                            <td>Performance Index</td>
+                            <td>Data A</td>
+                            <td>Data B</td>
+                            <td>Status</td>
+                        </tr>
+                        <tr>
+                            <th>Engine CPU Efficiency</th>
+                            <td>98%</td>
+                            <td>Stable</td>
+                            <td>Optimized</td>
+                        </tr>
+                        <tr>
+                            <th>Suspension Response</th>
+                            <td>Adaptive</td>
+                            <td>Active</td>
+                            <td>0.4ms</td>
+                        </tr>
+                        <tr>
+                            <th>Transmission Logic</th>
+                            <td>Sync</td>
+                            <td>Normal</td>
+                            <td>Fast</td>
+                        </tr>
+                    </tbody>
+                    <tbody>
+                        <tr>
+                            <th colspan="4" class="section-head py-3 font-black">Active Inventory Stream</th>
+                        </tr>
+                        <tr>
+                            <th>Super Sport Class</th>
+                            <td>4 Units</td>
+                            <td>98 Octane</td>
+                            <td>READY</td>
+                        </tr>
+                        <tr>
+                            <th>Hyper Class</th>
+                            <td>2 Units</td>
+                            <td>Racing Mix</td>
+                            <td>IN SERVICE</td>
+                        </tr>
+                        <tr>
+                            <th>Luxury Grand Touring</th>
+                            <td>5 Units</td>
+                            <td>Synthetic</td>
+                            <td>ON STANDBY</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4" class="text-center py-4 uppercase font-bold">Secure Data Stream: CarFun
+                                Elite v2026 | Santo Tomas, Batangas</td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <h3 class="text-4xl font-black mt-32 mb-8 text-maroon uppercase italic">Recent Booking Stream</h3>
+                <table class="w-full border-collapse border-4 border-maroon bg-white text-sm shadow-2xl">
+                    <thead>
+                        <tr class="bg-maroon text-white text-left">
+                            <th class="p-6 border border-gold">Elite Customer</th>
+                            <th class="p-6 border border-gold">Service Location</th>
+                            <th class="p-6 border border-gold">Vehicle</th>
+                        </tr>
+                    </thead>
+                    <tbody class="font-bold">
+                        <tr>
+                            <td class="p-6 border">Rhea Backburner</td>
+                            <td class="p-6 border">Tanauan City HQ</td>
+                            <td class="p-6 border text-maroon">Corvette Z06</td>
+                        </tr>
+                        <tr>
+                            <td class="p-6 border">Nica Villanueva</td>
+                            <td class="p-6 border">Calamba Branch</td>
+                            <td class="p-6 border text-maroon">Ferrari F8 Tributo</td>
+                        </tr>
+                        <tr>
+                            <td class="p-6 border">Marah Borromeo</td>
+                            <td class="p-6 border">Sto. Tomas Branch</td>
+                            <td class="p-6 border text-maroon">McLaren 720S</td>
+                        </tr>
+                        <tr>
+                            <td class="p-6 border">Ansherine Marie</td>
+                            <td class="p-6 border">Lipa City Main</td>
+                            <td class="p-6 border text-maroon">Porsche 911 GT3</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+       <section id="about" class="max-w-6xl mx-auto py-20 px-6">
+    <h3 class="text-4xl font-black text-maroon uppercase italic mb-6">About Us</h3>
+    <p class="text-lg leading-8 text-gray-700">
+        CarFun is a premium sports car rental company dedicated to providing luxury,
+        performance, and unforgettable driving experiences. Our fleet consists of
+        world-class vehicles maintained to the highest standards of safety and quality.
+        Whether for special occasions, business trips, photoshoots, or personal enjoyment,
+        we offer reliable and professional rental services for every customer.
+    </p>
+</section>
+
+<section id="howtorent" class="max-w-6xl mx-auto py-20 px-6 bg-gray-100 rounded-3xl">
+    <h3 class="text-4xl font-black text-maroon uppercase italic mb-6">How to Rent</h3>
+
+    <ol class="list-decimal pl-8 space-y-3 text-lg">
+        <li>Browse and select your preferred vehicle.</li>
+        <li>Click the "Reserve Unit" button.</li>
+        <li>Complete the reservation form.</li>
+        <li>Upload your driver's license and required documents.</li>
+        <li>Submit your booking request.</li>
+        <li>Wait for confirmation from our team.</li>
+        <li>Pay the rental fee and security deposit.</li>
+        <li>Pick up the vehicle on the scheduled date.</li>
+    </ol>
+</section>
+
+<section id="terms" class="max-w-6xl mx-auto py-20 px-6">
+    <h3 class="text-4xl font-black text-maroon uppercase italic mb-6">
+        Terms & Conditions
+    </h3>
+
+    <ul class="list-disc pl-8 space-y-3 text-lg">
+        <li>The renter must possess a valid driver's license.</li>
+        <li>Vehicles must be returned on the agreed date and time.</li>
+        <li>Late returns may incur additional charges.</li>
+        <li>Smoking and illegal activities inside the vehicle are prohibited.</li>
+        <li>The renter is responsible for traffic violations during the rental period.</li>
+        <li>Any damage caused by negligence will be charged to the renter.</li>
+        <li>CarFun reserves the right to cancel reservations that do not meet requirements.</li>
+    </ul>
+</section>
+
+<section id="requirements" class="max-w-6xl mx-auto py-20 px-6">
+    <h3 class="text-4xl font-black text-maroon uppercase italic mb-6">Requirements</h3>
+
+    <ul class="list-disc pl-8 space-y-3 text-lg">
+        <li>Valid Driver's License</li>
+        <li>At least 21 years old</li>
+        <li>Government-issued ID</li>
+        <li>Proof of Billing or Address</li>
+        <li>Security Deposit (refundable)</li>
+        <li>Signed Rental Agreement</li>
+    </ul>
+</section>
+
+<section class="max-w-6xl mx-auto py-20 px-6 bg-gray-100 rounded-3xl">
+    <h3 class="text-4xl font-black text-maroon uppercase italic mb-6">
+        Rental Guidelines
+    </h3>
+
+    <ul class="list-disc pl-8 space-y-3 text-lg">
+        <li>Inspect the vehicle before and after rental.</li>
+        <li>Drive responsibly and obey traffic laws.</li>
+        <li>Keep the vehicle clean and well-maintained during use.</li>
+        <li>Report accidents or mechanical issues immediately.</li>
+        <li>Do not allow unauthorized drivers to operate the vehicle.</li>
+        <li>Refuel the vehicle before returning it.</li>
+    </ul>
+</section>
+
+      <section id="contact" class="max-w-6xl mx-auto py-20 px-6 bg-gray-100 rounded-3xl">
+    <h3 class="text-4xl font-black text-maroon uppercase italic mb-6">Contact Us</h3>
+
+    <div class="space-y-3 text-lg">
+        <p><i class="fas fa-phone text-maroon"></i> +63 912 345 6789</p>
+        <p><i class="fas fa-envelope text-maroon"></i> carfunrentals@gmail.com</p>
+        <p><i class="fas fa-map-marker-alt text-maroon"></i> Sto. Tomas, Batangas, Philippines</p>
+        <p><i class="fab fa-facebook text-maroon"></i> CarFun Official</p>
+        <p><i class="fab fa-instagram text-maroon"></i> @carfunrentals</p>
+    </div>
+</section>
+
+    <footer class="bg-zinc-950 text-white py-16 px-6 text-center border-t-8 border-gold mt-20">
+
+      
+        <h1 class="text-4xl font-black text-maroon tracking-tighter italic">CAR<span class="text-zinc-700">FUN</span>
+        </h1>
+        <p class="text-xs text-zinc-600 mb-10 uppercase tracking-widest font-bold">&copy; 2026 CarFun Elite Rentals.
+            Engineered by: Backburner, Borromeo, Villanueva.</p>
+        <div class="flex justify-center gap-8 mb-8">
+            <a href="#" class="text-gray-400 hover:text-gold transition"><i class="fab fa-facebook-f"></i></a>
+            <a href="#" class="text-gray-400 hover:text-gold transition"><i class="fab fa-instagram"></i></a>
+        </div>
+        <a href="#top" class="text-gold hover:text-white uppercase font-black text-[10px] tracking-widest">Back to Top
+            Protocol</a>
+    </footer>
+
+    <script>
+        function toggleChart() {
+            const wrapper = document.getElementById('chart-wrapper');
+            wrapper.style.display = (wrapper.style.display === 'block') ? 'none' : 'block';
+        }
+
+        /* TINAWAGAN LANG SI SHOWPAGE MULA SA HEADER AT HERO */
+        function showPage(pageId) {
+            const home = document.getElementById('page-home');
+            const catalog = document.getElementById('page-catalog');
+            if (pageId === 'home') {
+                home.classList.remove('page-hidden');
+                catalog.classList.add('page-hidden');
+            } else {
+                home.classList.add('page-hidden');
+                catalog.classList.remove('page-hidden');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function bookCar(carName, price) {
+            document.getElementById('modalTitle').innerText = `Reserve: ${carName}`;
+            document.getElementById('hiddenCarName').value = carName;
+            document.getElementById('hiddenPrice').value = price;
+
+            updateTotal();
+            openModal();
+        }
+
+        function updateTotal() {
+            const basePrice = parseFloat(document.getElementById('hiddenPrice').value) || 0;
+            const days = parseInt(document.getElementById('rentalDays').value) || 1;
+            
+            const serviceTierDropdown = document.getElementById('serviceTier');
+            const extraCostPerDay = parseFloat(serviceTierDropdown.value) || 0;
+            
+            const pricePerDay = basePrice + extraCostPerDay;
+            const totalEstimate = pricePerDay * days;
+            
+            document.getElementById('daysDisplay').innerText = days + " Day(s)";
+            document.getElementById('totalPriceOutput').innerText = totalEstimate.toFixed(2);
+        }
+
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setTextColor(128, 0, 0);
+            doc.setFontSize(22);
+            doc.text("CARFUN ELITE FLEET", 20, 20);
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(12);
+            doc.text("OFFICIAL BROCHURE", 20, 30);
+            doc.text("Date: March 2026", 20, 40);
+            doc.text("Admin Lead: Ansherine Marie", 20, 50);
+            doc.setDrawColor(211, 170, 33);
+            doc.line(20, 55, 190, 55);
+            doc.text("Featured Unit: Porsche 911 GT3", 20, 70);
+            doc.text("Status: Optimized for Track & Street", 20, 80);
+            doc.save('CarFun_Brochure_2026.pdf');
+        }
+
+        function openModal() {
+            const modal = document.getElementById('reservationModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('reservationModal');
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        window.addEventListener('click', function (event) {
+            const modal = document.getElementById('reservationModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+
+</html>
