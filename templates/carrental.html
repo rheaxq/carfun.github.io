@@ -522,7 +522,9 @@
                         <span class="text-3xl font-black">$<output id="totalPriceOutput">0.00</output></span>
                     </div>
 
-                    <button type="submit" class="w-full bg-gold text-black py-4 rounded-xl font-black text-sm uppercase tracking-widest hover:bg-black hover:text-gold transition shadow-lg mt-4">
+                    <div id="bookingStatus" class="hidden mt-4 p-4 rounded-xl text-sm font-bold"></div>
+
+                    <button type="submit" id="submitBookingBtn" class="w-full bg-gold text-black py-4 rounded-xl font-black text-sm uppercase tracking-widest hover:bg-black hover:text-gold transition shadow-lg mt-4">
                         Submit Data & Book 
                     </button>
                     
@@ -902,6 +904,11 @@
 
         function openModal() {
             const modal = document.getElementById('reservationModal');
+            const status = document.getElementById('bookingStatus');
+            if (status) {
+                status.classList.add('hidden');
+                status.textContent = '';
+            }
             if (modal) {
                 modal.classList.remove('hidden');
                 modal.style.display = 'flex';
@@ -920,6 +927,53 @@
             const modal = document.getElementById('reservationModal');
             if (event.target == modal) {
                 closeModal();
+            }
+        });
+
+        const BOOKING_API = window.location.port === '5001'
+            ? '/booking'
+            : 'http://127.0.0.1:5001/booking';
+
+        function showBookingStatus(message, isError) {
+            const status = document.getElementById('bookingStatus');
+            status.textContent = message;
+            status.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            status.classList.add(isError ? 'bg-red-100' : 'bg-green-100');
+            status.classList.add(isError ? 'text-red-800' : 'text-green-800');
+        }
+
+        document.getElementById('modalForm').addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const submitBtn = document.getElementById('submitBookingBtn');
+            const formData = new FormData(this);
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+            showBookingStatus('Sending your booking...', false);
+
+            try {
+                const response = await fetch(BOOKING_API, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Booking failed. Please try again.');
+                }
+
+                showBookingStatus(data.message, false);
+                this.reset();
+                document.getElementById('daysDisplay').innerText = '1 Day(s)';
+                document.getElementById('totalPriceOutput').innerText = '0.00';
+            } catch (error) {
+                const offlineHelp = ' Make sure Flask is running: open a terminal, run `py app.py`, then visit http://127.0.0.1:5001';
+                showBookingStatus((error.message || 'Could not reach the booking server.') + offlineHelp, true);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Data & Book';
             }
         });
     </script>

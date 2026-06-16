@@ -1,52 +1,150 @@
 import json
 import os
-from flask import Flask, render_template, request
+import sqlite3
+from flask import Flask, jsonify, render_template, request
 
-def save_bookings(bookings, filename="booking.json"):
-    with open(filename, "w") as f:
-        json.dump(bookings, f, indent=4)
+DB_PATH = "bookings.db"
 
 
-def load_bookings(filename="booking.json"):
-    if os.path.exists(filename):
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with get_db() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS bookings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                branch TEXT NOT NULL,
+                vehicle TEXT NOT NULL,
+                pickup_time TEXT NOT NULL,
+                days TEXT NOT NULL,
+                service_tier TEXT NOT NULL,
+                requests TEXT DEFAULT 'None'
+            )
+            """
+        )
+
+
+def migrate_json_to_sqlite(filename="booking.json"):
+    if not os.path.exists(filename):
+        return
+
+    with get_db() as conn:
+        count = conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0]
+        if count > 0:
+            return
+
         with open(filename, "r") as f:
             try:
-                return json.load(f)
+                bookings = json.load(f)
             except json.JSONDecodeError:
-                return []
-    return []
+                return
+
+        for booking in bookings:
+            conn.execute(
+                """
+                INSERT INTO bookings (name, branch, vehicle, pickup_time, days, service_tier, requests)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    booking.get("name", ""),
+                    booking.get("branch", ""),
+                    booking.get("vehicle", ""),
+                    booking.get("pickup_time", ""),
+                    booking.get("days", ""),
+                    booking.get("service_tier", ""),
+                    booking.get("requests", "None"),
+                ),
+            )
 
 
-bookings = load_bookings()
+def add_booking(booking):
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO bookings (name, branch, vehicle, pickup_time, days, service_tier, requests)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                booking["name"] or "",
+                booking["branch"] or "",
+                booking["vehicle"] or "",
+                booking["pickup_time"] or "",
+                booking["days"] or "",
+                booking["service_tier"] or "",
+                booking["requests"] or "None",
+            ),
+        )
+
+
+init_db()
+migrate_json_to_sqlite()
 
 app = Flask(__name__)
 
-# Serve your main HTML page
+
+@app.after_request
+def add_cors_headers(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    return response
+
+
 @app.route("/")
 def index():
     return render_template("carrental.html")
 
-# Route to handle the form submission
-@app.route("/booking", methods=["GET", "POST"])
+
+@app.route("/booking", methods=["GET", "POST", "OPTIONS"])
 def order():
+    if request.method == "OPTIONS":
+        return "", 204
+
     if request.method == "POST":
         new_booking = {
-            "name": request.form.get("ClientName"),
-            "branch": request.form.get("Branch"),
-            "vehicle": request.form.get("SelectedVehicle"),
-            "pickup_time": request.form.get("PickupTime"),
-            "days": request.form.get("Days"),
-            "service_tier": request.form.get("ServiceTier"),
-            "requests": request.form.get("Requests", "None")
+            "name": request.form.get("ClientName", "").strip(),
+            "branch": request.form.get("Branch", "").strip(),
+            "vehicle": request.form.get("SelectedVehicle", "").strip(),
+            "pickup_time": request.form.get("PickupTime", "").strip(),
+            "days": request.form.get("Days", "").strip(),
+            "service_tier": request.form.get("ServiceTier", "").strip(),
+            "requests": request.form.get("Requests", "None").strip() or "None",
         }
 
-        bookings.append(new_booking)
-        save_bookings(bookings)
+        missing = [field for field, value in [
+            ("Full Name", new_booking["name"]),
+            ("Branch", new_booking["branch"]),
+            ("Vehicle", new_booking["vehicle"]),
+            ("Pickup Time", new_booking["pickup_time"]),
+        ] if not value]
 
+        if missing:
+            return jsonify({
+                "success": False,
+                "message": f"Please fill in: {', '.join(missing)}",
+            }), 400
 
-        return f"Booking Success for {new_booking['name']}! Data saved to booking.json."
+        try:
+            add_booking(new_booking)
+        except sqlite3.Error as exc:
+            return jsonify({
+                "success": False,
+                "message": f"Database error: {exc}",
+            }), 500
+
+        return jsonify({
+            "success": True,
+            "message": f"Booking confirmed for {new_booking['name']}! Saved to SQLite.",
+        })
 
     return render_template("carrental.html")
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5001, debug=True)
